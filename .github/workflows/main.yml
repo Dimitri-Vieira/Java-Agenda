@@ -1,0 +1,51 @@
+name: Java CI with Maven (GitHub Actions)
+
+on:
+  push:
+    branches: [ "main" ] # Executa ao dar push na main
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 26
+        uses: actions/setup-java@v4
+        with:
+          java-version: '26'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn clean compile
+
+  test:
+    needs: build # Só roda se o build passar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 26
+        uses: actions/setup-java@v4
+        with:
+          java-version: '26'
+          distribution: 'temurin'
+
+      - name: Run Tests
+        run: mvn test
+
+      - name: Generate JUnit Report
+        uses: actions/upload-artifact@v4
+        if: always() # Garante que o relatório seja gerado mesmo se o teste falhar
+        with:
+          name: test-reports
+          path: target/surefire-reports/*.xml
+
+  deploy:
+    needs: test # Só roda se os testes passarem
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' # Só executa na branch main
+    steps:
+      - name: Deploy Simulado
+        run: echo "Realizando Deploy no servidor de produção..."
